@@ -106,6 +106,13 @@ resource "google_project_iam_member" "ape-tasks-gke-role-secretmanagedaccessor" 
     role = "roles/secretmanager.secretAccessor"
     member = local.ape_tasks_gke_principal
 }
+# ape-tasks publishes the agent-coder tasks (topic agentcodertasks, see pubsub.tf), on that topic only
+resource "google_pubsub_topic_iam_member" "ape-tasks-gke-agent-coder-tasks-publisher" {
+    project = var.gcp_pid
+    topic = google_pubsub_topic.topic_agent_coder_tasks.name
+    role = "roles/pubsub.publisher"
+    member = local.ape_tasks_gke_principal
+}
 
 # ---------------------------------------------------------------
 # 4. Cloud Run

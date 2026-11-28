@@ -117,3 +117,35 @@ resource "github_actions_environment_variable" "agent_coder-var-gke-cluster-loca
     variable_name = "GKE_CLUSTER_LOCATION"
     value = var.gke_cluster_location
 }
+# ---------------------------------------------------------------
+# 4. Task queue (Pub/Sub)
+# agent-coder pulls its tasks from a pull subscription on the topic agentcodertasks (see pubsub.tf).
+# KEDA (on the GKE cluster) scales agent-coder on the backlog of this subscription.
+# No dead-letter topic for now: a message that keeps failing is redelivered (with backoff)
+# until the 1-day retention expires.
+# ---------------------------------------------------------------
+resource "google_pubsub_subscription" "sub_agent_coder_tasks" {
+    name = "agentcodertasks-sub"
+    topic = google_pubsub_topic.topic_agent_coder_tasks.name
+
+    ack_deadline_seconds = 600
+    enable_exactly_once_delivery = true
+    message_retention_duration = "86400s"
+
+    expiration_policy {
+      ttl = ""
+    }
+
+    retry_policy {
+      minimum_backoff = "60s"
+      maximum_backoff = "600s"
+    }
+}
+
+# agent-coder (GKE Workload Identity principal) can pull from the subscription only
+resource "google_pubsub_subscription_iam_member" "agent_coder_gke_tasks_subscriber" {
+    project = var.gcp_pid
+    subscription = google_pubsub_subscription.sub_agent_coder_tasks.name
+    role = "roles/pubsub.subscriber"
+    member = local.agent_coder_gke_principal
+}
