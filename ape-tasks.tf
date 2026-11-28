@@ -113,6 +113,13 @@ resource "google_pubsub_topic_iam_member" "ape-tasks-gke-agent-coder-tasks-publi
     role = "roles/pubsub.publisher"
     member = local.ape_tasks_gke_principal
 }
+# ape-tasks writes the Task Files (coder/{taskId}/task.json) to the agents-data bucket (gcs.tf).
+# objectCreator only: it creates new objects, it never reads, overwrites or deletes them.
+resource "google_storage_bucket_iam_member" "ape-tasks-gke-agents-data-creator" {
+    bucket = google_storage_bucket.agents-data-bucket.name
+    role = "roles/storage.objectCreator"
+    member = local.ape_tasks_gke_principal
+}
 
 # ---------------------------------------------------------------
 # 4. Cloud Run
