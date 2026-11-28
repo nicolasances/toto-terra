@@ -52,6 +52,10 @@ resource "google_pubsub_topic" "topic_tome_flashcards" {
 resource "google_pubsub_topic" "topic_gale_agents" {
     name = "galeagents"
 }
+# Task queue of agent-coder: ape-tasks publishes, agent-coder (GKE) pulls. See agent-coder.tf §4.
+resource "google_pubsub_topic" "topic_agent_coder_tasks" {
+    name = "agentcodertasks"
+}
 
 # ---------------------------------------------------------------
 # 3. Secrets for Topic Names
