@@ -149,3 +149,19 @@ resource "google_pubsub_subscription_iam_member" "agent_coder_gke_tasks_subscrib
     role = "roles/pubsub.subscriber"
     member = local.agent_coder_gke_principal
 }
+
+# ---------------------------------------------------------------
+# 5. KEDA
+# The KEDA operator (GKE cluster, Kubernetes SA keda-operator in namespace keda) reads the backlog
+# of agentcodertasks-sub from Cloud Monitoring (gcp-pubsub scaler), so it needs monitoring.viewer
+# on this project.
+# ---------------------------------------------------------------
+resource "google_project_iam_member" "keda_operator_monitoring_viewer" {
+    project = var.gcp_pid
+    role = "roles/monitoring.viewer"
+    member = format(
+        "principal://iam.googleapis.com/projects/%s/locations/global/workloadIdentityPools/%s.svc.id.goog/subject/ns/keda/sa/keda-operator",
+        var.gke_project_number,
+        var.gke_project_id,
+    )
+}
