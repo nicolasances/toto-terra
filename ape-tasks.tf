@@ -134,6 +134,18 @@ resource "google_project_iam_member" "ape-tasks-role-secretmanagedaccessor" {
     role = "roles/secretmanager.secretAccessor"
     member = format("serviceAccount:%s", google_service_account.ape-tasks-service-account.email)
 }
+# Same as the GKE principal (section 3): publish on agentcodertasks, create Task Files in the agents-data bucket
+resource "google_pubsub_topic_iam_member" "ape-tasks-agent-coder-tasks-publisher" {
+    project = var.gcp_pid
+    topic = google_pubsub_topic.topic_agent_coder_tasks.name
+    role = "roles/pubsub.publisher"
+    member = format("serviceAccount:%s", google_service_account.ape-tasks-service-account.email)
+}
+resource "google_storage_bucket_iam_member" "ape-tasks-agents-data-creator" {
+    bucket = google_storage_bucket.agents-data-bucket.name
+    role = "roles/storage.objectCreator"
+    member = format("serviceAccount:%s", google_service_account.ape-tasks-service-account.email)
+}
 
 # 4.2. Github environment secrets used by the "Deploy to Cloud Run" step
 resource "github_actions_environment_secret" "ape-tasks-secret-service-account" {
