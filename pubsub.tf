@@ -142,3 +142,16 @@ resource "google_secret_manager_secret_version" "topic_name_gale_agents_secret_v
   secret = google_secret_manager_secret.topic_name_gale_agents_secret.id
   secret_data = google_pubsub_topic.topic_gale_agents.name
 }
+
+# Agent Coder Tasks topic name secret (ape-tasks messageBusConfiguration, see ape-tasks.tf)
+resource "google_secret_manager_secret" "topic_name_agent_coder_tasks_secret" {
+  secret_id = "agent_coder_tasks_topic_name"
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "topic_name_agent_coder_tasks_secret_version" {
+  secret = google_secret_manager_secret.topic_name_agent_coder_tasks_secret.id
+  secret_data = google_pubsub_topic.topic_agent_coder_tasks.name
+}
