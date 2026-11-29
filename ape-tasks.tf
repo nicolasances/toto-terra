@@ -6,7 +6,7 @@
 # Built from the template gke-external/terraform/toto-ms-xxx.toto-terra.tf of the ape-tasks repo.
 # Applied once per environment (totoexperiments = dev, totolive = prod).
 #
-# ape-tasks has no database: there are no Mongo secrets (section 3 of the template is removed).
+# ape-tasks uses the Mongo database "apetasks": section 2.1 holds its Mongo credentials secrets.
 # ###############################################################
 # ###############################################################
 
@@ -85,6 +85,38 @@ resource "github_actions_environment_variable" "ape-tasks-var-gke-namespace" {
     environment = var.gcp_pid
     variable_name = "GKE_NAMESPACE"
     value = var.toto_environment
+}
+
+# 2.1. Mongo credentials (database "apetasks")
+variable "ape_tasks_mongo_user" {
+    description = "Mongo User for ape-tasks (database apetasks)"
+    type = string
+    sensitive = true
+}
+variable "ape_tasks_mongo_pswd" {
+    description = "Mongo Password for ape-tasks (database apetasks)"
+    type = string
+    sensitive = true
+}
+resource "google_secret_manager_secret" "ape-tasks-mongo-user" {
+    secret_id = "ape-tasks-mongo-user"
+    replication {
+        auto { }
+    }
+}
+resource "google_secret_manager_secret_version" "ape-tasks-mongo-user-version" {
+    secret = google_secret_manager_secret.ape-tasks-mongo-user.id
+    secret_data = var.ape_tasks_mongo_user
+}
+resource "google_secret_manager_secret" "ape-tasks-mongo-pswd" {
+    secret_id = "ape-tasks-mongo-pswd"
+    replication {
+        auto { }
+    }
+}
+resource "google_secret_manager_secret_version" "ape-tasks-mongo-pswd-version" {
+    secret = google_secret_manager_secret.ape-tasks-mongo-pswd.id
+    secret_data = var.ape_tasks_mongo_pswd
 }
 
 # ---------------------------------------------------------------
