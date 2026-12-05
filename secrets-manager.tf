@@ -53,6 +53,17 @@ resource "google_secret_manager_secret_version" "secret_version_toto_registry_en
     secret_data = format("https://toto-ms-registry-%s", var.cloud_run_endpoint_suffix)
 }
 
+resource "google_secret_manager_secret" "secret_api_key_allowed_issuers" {
+    secret_id = "apikey-issuers"
+    replication {
+      auto {}
+    }
+}
+resource "google_secret_manager_secret_version" "secret_version_api_key_allowed_issuers" {
+    secret = google_secret_manager_secret.secret_api_key_allowed_issuers.id
+    secret_data = var.api_key_allowed_issuers
+}
+
 # ---------------------------------------------------------------
 # 3. Agent harness secrets & related
 # ---------------------------------------------------------------
