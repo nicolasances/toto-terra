@@ -59,6 +59,11 @@ variable "openai_api_key" {
     type = string
     sensitive = true
 }
+variable "api_key_allowed_issuers" {
+    description = "List of allowed issuers for API keys"
+    type = string
+    sensitive = true
+}
 
 # ---------------------------------------------------------------
 # 5. GKE Cluster Variables
