@@ -32,7 +32,26 @@ resource "google_project_iam_member" "agent_coder_role_pubsub" {
 }
 
 # ---------------------------------------------------------------
-# 1.3. GKE Workload Identity principal
+# 1.3. Variables and GCP Secrets
+# ---------------------------------------------------------------
+variable "coding_agent_ape_api_key" {
+    description = "APE API Key to be used by Coding Agents"
+    type = string
+    sensitive = true
+}
+resource "google_secret_manager_secret" "secret_coding_agent_ape_api_key" {
+    secret_id = "agent-coder-ape-api-key"
+    replication {
+      auto {}
+    }
+}
+resource "google_secret_manager_secret_version" "secret_version_coding_agent_ape_api_key" {
+    secret = google_secret_manager_secret.secret_coding_agent_ape_api_key.id
+    secret_data = var.coding_agent_ape_api_key
+}
+
+# ---------------------------------------------------------------
+# 1.4. GKE Workload Identity principal
 # agent-coder runs on the GKE cluster (toto-terra-gke, other GCP project) as the Kubernetes
 # ServiceAccount `agent-coder` in namespace agents-dev / agents-prod, using direct Workload Identity
 # federation (no Google SA). Grants are scoped to the resources it needs, not project-wide.
@@ -54,6 +73,12 @@ resource "google_secret_manager_secret_iam_member" "agent_coder_gke_claude_token
 resource "google_secret_manager_secret_iam_member" "agent_coder_gke_gh_token" {
     project = var.gcp_pid
     secret_id = google_secret_manager_secret.secret_coding_agent_gh_token.secret_id
+    role = "roles/secretmanager.secretAccessor"
+    member = local.agent_coder_gke_principal
+}
+resource "google_secret_manager_secret_iam_member" "agent_coder_ape_api_key" {
+    project = var.gcp_pid
+    secret_id = google_secret_manager_secret.secret_coding_agent_ape_api_key.secret_id
     role = "roles/secretmanager.secretAccessor"
     member = local.agent_coder_gke_principal
 }
@@ -116,6 +141,12 @@ resource "github_actions_environment_variable" "agent_coder-var-gke-cluster-loca
     environment = var.gcp_pid
     variable_name = "GKE_CLUSTER_LOCATION"
     value = var.gke_cluster_location
+}
+resource "github_actions_environment_variable" "agent_coder-var-ape-tasks-api-url" {
+    repository = "agent-coder"
+    environment = var.gcp_pid
+    variable_name = "APE_TASKS_API_URL"
+    value = format("https://api.%s.dr.nimat.dev/apetasks", var.toto_environment)
 }
 # ---------------------------------------------------------------
 # 4. Task queue (Pub/Sub)
