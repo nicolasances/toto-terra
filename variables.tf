@@ -61,7 +61,7 @@ variable "openai_api_key" {
 }
 variable "api_key_allowed_issuers" {
     description = "List of allowed issuers for API keys"
-    type = list(string)
+    type = string
     sensitive = true
 }
 
