@@ -142,6 +142,12 @@ resource "github_actions_environment_variable" "agent_coder-var-gke-cluster-loca
     variable_name = "GKE_CLUSTER_LOCATION"
     value = var.gke_cluster_location
 }
+resource "github_actions_environment_variable" "agent_coder-var-ape-tasks-api-url" {
+    repository = "agent-coder"
+    environment = var.gcp_pid
+    variable_name = "APE_TASKS_API_URL"
+    value = format("https://api.%s.dr.nimat.dev/apetasks", var.toto_environment)
+}
 # ---------------------------------------------------------------
 # 4. Task queue (Pub/Sub)
 # agent-coder pulls its tasks from a pull subscription on the topic agentcodertasks (see pubsub.tf).
