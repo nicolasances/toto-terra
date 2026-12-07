@@ -146,7 +146,7 @@ resource "github_actions_environment_variable" "agent_coder-var-ape-tasks-api-ur
     repository = "agent-coder"
     environment = var.gcp_pid
     variable_name = "APE_TASKS_API_URL"
-    value = format("https://api.%s.dr.nimat.dev/apetasks", var.toto_environment)
+    value = format("https://%s/apetasks", var.gke_api_hostname)
 }
 # ---------------------------------------------------------------
 # 4. Task queue (Pub/Sub)
