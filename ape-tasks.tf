@@ -171,11 +171,13 @@ resource "google_pubsub_topic_iam_member" "ape-tasks-gke-agent-coder-tasks-publi
     role = "roles/pubsub.publisher"
     member = local.ape_tasks_gke_principal
 }
-# ape-tasks writes the Task Files (coder/{taskId}/task.json) to the agents-data bucket (gcs.tf).
-# objectCreator only: it creates new objects, it never reads, overwrites or deletes them.
-resource "google_storage_bucket_iam_member" "ape-tasks-gke-agents-data-creator" {
+# ape-tasks writes the Task Files (coder/{taskId}/task.json) to the agents-data bucket (gcs.tf), and
+# archives the agent reasoning stream: it overwrites {agentFolder}/{taskId}/events.json at the end of each run
+# (needs storage.objects.delete) and reads it back for GET /tasks/{taskId}/events (needs storage.objects.get).
+# objectUser (get, list, create, update, delete) covers all of that.
+resource "google_storage_bucket_iam_member" "ape-tasks-gke-agents-data-user" {
     bucket = google_storage_bucket.agents-data-bucket.name
-    role = "roles/storage.objectCreator"
+    role = "roles/storage.objectUser"
     member = local.ape_tasks_gke_principal
 }
 
