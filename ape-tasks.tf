@@ -119,6 +119,32 @@ resource "google_secret_manager_secret_version" "ape-tasks-mongo-pswd-version" {
     secret_data = var.ape_tasks_mongo_pswd
 }
 
+# 2.2. Valkey (Redis) password, for the agent reasoning stream (feature F03 of ape-tasks).
+# Read by ape-tasks at startup, and by toto-terra-gke (Terraform data source) to configure Valkey's requirepass.
+variable "ape_tasks_redis_pswd" {
+    description = "Password of the Valkey (Redis) instance used by ape-tasks for the agent reasoning stream"
+    type = string
+    sensitive = true
+}
+resource "google_secret_manager_secret" "ape-tasks-redis-password" {
+    secret_id = "ape-tasks-redis-password"
+    replication {
+        auto { }
+    }
+}
+resource "google_secret_manager_secret_version" "ape-tasks-redis-password-version" {
+    secret = google_secret_manager_secret.ape-tasks-redis-password.id
+    secret_data = var.ape_tasks_redis_pswd
+}
+# The Terraform identity of toto-terra-gke (service account of the "terra" VM in the GKE project) reads
+# this secret only (not project-wide) to configure Valkey.
+resource "google_secret_manager_secret_iam_member" "ape-tasks-redis-password-gke-terraform-accessor" {
+    project = google_secret_manager_secret.ape-tasks-redis-password.project
+    secret_id = google_secret_manager_secret.ape-tasks-redis-password.secret_id
+    role = "roles/secretmanager.secretAccessor"
+    member = format("serviceAccount:%s", var.gke_terraform_sa_email)
+}
+
 # ---------------------------------------------------------------
 # 3. GKE Cluster authorization
 # The pod runs as the Kubernetes Service Account "ape-tasks" in the namespace of the
