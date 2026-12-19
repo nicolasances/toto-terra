@@ -89,3 +89,7 @@ variable "gke_cluster_location" {
     description = "Location of the GKE cluster (region for regional clusters, e.g. europe-west1)"
     type = string
 }
+variable "gke_terraform_sa_email" {
+    description = "Email of the service account used by toto-terra-gke's Terraform (the \"terra\" VM in gke_project_id). Granted read access to the secrets that toto-terra-gke needs at plan time"
+    type = string
+}

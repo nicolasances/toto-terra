@@ -119,6 +119,32 @@ resource "google_secret_manager_secret_version" "ape-tasks-mongo-pswd-version" {
     secret_data = var.ape_tasks_mongo_pswd
 }
 
+# 2.2. Valkey (Redis) password, for the agent reasoning stream (feature F03 of ape-tasks).
+# Read by ape-tasks at startup, and by toto-terra-gke (Terraform data source) to configure Valkey's requirepass.
+variable "ape_tasks_redis_pswd" {
+    description = "Password of the Valkey (Redis) instance used by ape-tasks for the agent reasoning stream"
+    type = string
+    sensitive = true
+}
+resource "google_secret_manager_secret" "ape-tasks-redis-password" {
+    secret_id = "ape-tasks-redis-password"
+    replication {
+        auto { }
+    }
+}
+resource "google_secret_manager_secret_version" "ape-tasks-redis-password-version" {
+    secret = google_secret_manager_secret.ape-tasks-redis-password.id
+    secret_data = var.ape_tasks_redis_pswd
+}
+# The Terraform identity of toto-terra-gke (service account of the "terra" VM in the GKE project) reads
+# this secret only (not project-wide) to configure Valkey.
+resource "google_secret_manager_secret_iam_member" "ape-tasks-redis-password-gke-terraform-accessor" {
+    project = google_secret_manager_secret.ape-tasks-redis-password.project
+    secret_id = google_secret_manager_secret.ape-tasks-redis-password.secret_id
+    role = "roles/secretmanager.secretAccessor"
+    member = format("serviceAccount:%s", var.gke_terraform_sa_email)
+}
+
 # ---------------------------------------------------------------
 # 3. GKE Cluster authorization
 # The pod runs as the Kubernetes Service Account "ape-tasks" in the namespace of the
@@ -145,11 +171,13 @@ resource "google_pubsub_topic_iam_member" "ape-tasks-gke-agent-coder-tasks-publi
     role = "roles/pubsub.publisher"
     member = local.ape_tasks_gke_principal
 }
-# ape-tasks writes the Task Files (coder/{taskId}/task.json) to the agents-data bucket (gcs.tf).
-# objectCreator only: it creates new objects, it never reads, overwrites or deletes them.
-resource "google_storage_bucket_iam_member" "ape-tasks-gke-agents-data-creator" {
+# ape-tasks writes the Task Files (coder/{taskId}/task.json) to the agents-data bucket (gcs.tf), and
+# archives the agent reasoning stream: it overwrites {agentFolder}/{taskId}/events.json at the end of each run
+# (needs storage.objects.delete) and reads it back for GET /tasks/{taskId}/events (needs storage.objects.get).
+# objectUser (get, list, create, update, delete) covers all of that.
+resource "google_storage_bucket_iam_member" "ape-tasks-gke-agents-data-user" {
     bucket = google_storage_bucket.agents-data-bucket.name
-    role = "roles/storage.objectCreator"
+    role = "roles/storage.objectUser"
     member = local.ape_tasks_gke_principal
 }
 
