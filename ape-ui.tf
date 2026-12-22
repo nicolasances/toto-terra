@@ -96,6 +96,13 @@ resource "github_actions_environment_variable" "ape-ui-var-auth-endpoint" {
     # toto-ms-auth runs on GKE
     value = format("https://%s/auth", var.gke_api_hostname)
 }
+resource "github_actions_environment_variable" "ape-ui-var-ape-tasks-endpoint" {
+    repository = local.ape_ui_repo
+    environment = github_repository_environment.ape-ui-github-environment.environment
+    variable_name = "APE_TASKS_API_ENDPOINT"
+    # ape-tasks runs on GKE
+    value = format("https://%s/apetasks", var.gke_api_hostname)
+}
 resource "github_actions_environment_variable" "ape-ui-var-google-client-id" {
     repository = local.ape_ui_repo
     environment = github_repository_environment.ape-ui-github-environment.environment
